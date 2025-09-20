@@ -1,0 +1,112 @@
+// This is a poorly formatted Hew configuration file
+// It has inconsistent spacing, unnecessary comments, and mixed formatting styles
+
+{
+
+
+    // Database configuration section
+    "database_config"    :    {
+        "host"   :   "localhost"  ,   // The database host
+
+
+        port:    5432,    // PostgreSQL port
+        "max_connections":     100   ,
+        timeout   :   30  ,   // Connection timeout in seconds
+
+        // Authentication details
+        auth: {
+            username    :    "admin"   ,
+            "password:encrypted": true,    // Whether password is encrypted
+            roles   :   [   "read"  ,  "write"   ,   "admin"  ]   // User roles
+
+
+        }
+
+
+    },
+
+    // Server settings with lots of whitespace
+    server:{
+
+
+        listen_address:"0.0.0.0",
+        ports   :   [   8080   ,   8443   ]   ,   // HTTP and HTTPS ports
+
+
+        // SSL configuration
+        "ssl:enabled"   :   true   ,
+        "ssl:cert_path": "/etc/ssl/cert.pem"   ,
+        "ssl:key_path":"/etc/ssl/key.pem",
+
+
+        middleware    :    [
+            "cors"   ,    // Cross-origin resource sharing
+            "compression"  ,   // Gzip compression
+            "rate-limiting"   ,   // Rate limiting middleware
+            "logging"    // Request logging
+        ]  ,
+
+        // Performance settings
+        worker_processes: 4,/* Number of worker processes */
+        max_request_size   :   "10MB"   ,
+        keepalive_timeout:75
+
+
+    }   ,
+
+    // Feature flags and environment settings
+    features:{
+        "feature:analytics":true,// Analytics tracking
+        "feature:cache":   false   ,   // Redis caching
+        debug_mode   :   false   ,   // Debug logging
+
+
+        environments   :   {
+            development:{
+                debug:true,
+                "log:level":"debug",
+                "hot:reload":true   // Hot code reloading
+
+
+            },
+            production   :   {
+
+
+                debug   :   false   ,
+                "log:level"   :   "info"   ,
+                "monitoring:enabled"   :   true
+
+
+            }   ,
+            staging:{debug:false,"log:level":"warn"}
+
+
+        }
+
+
+    }   ,
+
+    // API configuration with inconsistent formatting
+    api_settings   :   {
+        version   :   "v2"   ,
+        "base:path"   :   "/api"   ,
+        rate_limits   :   {
+            guest   :   100   ,   // Requests per minute for guests
+            authenticated:1000,// Requests per minute for auth users
+            premium   :   5000   // Premium user limits
+
+
+        }   ,
+        "content:types"   :   [
+            "application/json"   ,
+            "application/xml"   ,   // Legacy XML support
+            "text/plain"
+
+
+        ]
+
+
+    }
+
+
+}   // End of configuration

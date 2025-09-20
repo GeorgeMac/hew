@@ -1,0 +1,5 @@
+{
+    name: "Invalid Example"
+    description: "Missing comma between entries"
+    value: 42
+}

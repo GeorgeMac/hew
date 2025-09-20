@@ -1,0 +1,26 @@
+// Demonstrates unquoted key features
+{
+    // Basic unquoted keys
+    simple_key: "value",
+    with_underscore: "valid",
+    $special: "dollar sign prefix",
+    _private: "underscore prefix",
+
+    // Mixed quoted and unquoted
+    "key:with:colons": "needs quotes",
+    "key with spaces": "needs quotes",
+    regular_key: "no quotes needed",
+
+    // Nested objects
+    user: {
+        first_name: "John",
+        last_name: "Doe",
+        "email:address": "john@example.com"
+    },
+
+    config: {
+        debug_mode: true,
+        max_retries: 5,
+        "timeout:ms": 3000
+    }
+}

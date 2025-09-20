@@ -1,0 +1,7 @@
+// Simple Hew configuration example
+{
+    name: "Simple Config",
+    version: 1,
+    enabled: true,
+    tags: ["config", "simple", "example"]
+}

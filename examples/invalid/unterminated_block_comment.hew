@@ -1,0 +1,6 @@
+{
+    name: "Invalid Example",
+    /* This block comment is never closed
+    description: "This will fail to parse",
+    value: 42
+}

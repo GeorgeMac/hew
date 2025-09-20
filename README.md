@@ -103,8 +103,15 @@ hew eval config.hew
 # Pretty-print the JSON output
 hew eval config.hew --pretty
 
-# Get help for the eval command
+# Validate a Hew file without outputting JSON
+hew validate config.hew
+
+# Validate with verbose output
+hew validate config.hew --verbose
+
+# Get help for specific commands
 hew eval --help
+hew validate --help
 ```
 
 ### Examples
@@ -124,12 +131,27 @@ $ hew eval examples/sample.hew --pretty
   },
   ...
 }
+
+# Validate syntax only
+$ hew validate examples/sample.hew
+Valid
+
+# Validate with detailed output
+$ hew validate examples/sample.hew --verbose
+Validating file: examples/sample.hew
+File size: 245 bytes
+✓ File is valid Hew syntax
+
+# Validation failure example
+$ hew validate broken.hew
+Invalid: Parse error: unterminated string
 ```
 
 The CLI tool:
 - ✅ Validates file extensions (warns if not `.hew`)
 - ✅ Provides clear error messages for parse failures
 - ✅ Supports pretty-printing for readable output
+- ✅ Syntax validation without JSON output
 - ✅ Maintains 100% JSON compatibility
 
 ### Type Definitions

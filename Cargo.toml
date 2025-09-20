@@ -21,18 +21,3 @@ indexmap = { version = "2.0", features = ["serde"] }
 [dev-dependencies]
 pretty_assertions = "1.4"
 
-[[example]]
-name = "parse_json"
-path = "examples/parse_json.rs"
-
-[[example]]
-name = "unquoted_keys"
-path = "examples/unquoted_keys.rs"
-
-[[example]]
-name = "parse_hew_file"
-path = "examples/parse_hew_file.rs"
-
-[[example]]
-name = "comments_demo"
-path = "examples/comments_demo.rs"

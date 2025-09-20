@@ -1,0 +1,6 @@
+{
+    name: "Invalid Example",
+    nested: {
+        key: "value",
+        other: 42
+    // Missing closing brace for root object

@@ -1,0 +1,5 @@
+{
+    name: "Invalid Example",
+    description: "This string is not terminated properly
+    other_key: "value"
+}

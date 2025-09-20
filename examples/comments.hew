@@ -1,0 +1,37 @@
+// Comprehensive comment examples
+{
+    // Line comments can appear before keys
+    name: "Comment Demo", // And after values
+
+    /* Block comments work too */
+    description: "Shows comment support",
+
+    /*
+     * Multi-line block comments
+     * are also supported
+     */
+    features: [
+        "line comments",    // Comments in arrays
+        "block comments",   /* Inline block comments */
+        "multi-line comments"
+    ],
+
+    // Comments with different content types
+    numbers: {
+        integer: 42,      // Whole numbers
+        float: 3.14,      /* Decimal numbers */
+        negative: -10     // Negative values
+    },
+
+    booleans: {
+        enabled: true,    // Boolean true
+        disabled: false   /* Boolean false */
+    },
+
+    null_value: null,     // Null values
+
+    // Empty comments work too
+    //
+    /**/
+    final_key: "value"
+}

@@ -1,6 +1,6 @@
 use hew::{parse_json, Value};
+use indexmap::IndexMap;
 use pretty_assertions::assert_eq;
-use std::collections::HashMap;
 
 #[test]
 fn test_null() {
@@ -81,16 +81,16 @@ fn test_arrays() {
 
 #[test]
 fn test_objects() {
-    assert_eq!(parse_json("{}").unwrap(), Value::Object(HashMap::new()));
+    assert_eq!(parse_json("{}").unwrap(), Value::Object(IndexMap::new()));
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     assert_eq!(
         parse_json(r#"{"name": "John"}"#).unwrap(),
         Value::Object(expected)
     );
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(
@@ -113,12 +113,12 @@ fn test_nested_structures() {
 
     let result = parse_json(input).unwrap();
 
-    let mut nested = HashMap::new();
+    let mut nested = IndexMap::new();
     nested.insert("number".to_string(), Value::Number(42.0));
     nested.insert("boolean".to_string(), Value::Bool(true));
     nested.insert("null_value".to_string(), Value::Null);
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("valid".to_string(), Value::String("hue".to_string()));
     expected.insert(
         "also".to_string(),
@@ -155,7 +155,7 @@ fn test_readme_example() {
 
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("valid".to_string(), Value::String("hue".to_string()));
     expected.insert(
         "also".to_string(),

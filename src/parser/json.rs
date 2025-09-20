@@ -11,7 +11,7 @@ use nom::{
     sequence::{delimited, preceded, separated_pair, terminated, tuple},
     IResult,
 };
-use std::collections::HashMap;
+use indexmap::IndexMap;
 
 type Res<T, U> = IResult<T, U, VerboseError<T>>;
 
@@ -193,7 +193,7 @@ fn parse_object(input: &str) -> Res<&str, Value> {
             cut(terminated(
                 map(
                     separated_list0(ws(char(',')), ws(parse_key_value)),
-                    |tuple_vec| Value::Object(tuple_vec.into_iter().collect::<HashMap<_, _>>()),
+                    |tuple_vec| Value::Object(tuple_vec.into_iter().collect::<IndexMap<_, _>>()),
                 ),
                 ws(char('}')),
             )),

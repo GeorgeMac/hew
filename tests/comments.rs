@@ -1,6 +1,6 @@
 use hew::{parse_json, Value};
+use indexmap::IndexMap;
 use pretty_assertions::assert_eq;
-use std::collections::HashMap;
 
 #[test]
 fn test_line_comment_before_content() {
@@ -10,7 +10,7 @@ fn test_line_comment_before_content() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     assert_eq!(result, Value::Object(expected));
 }
@@ -22,7 +22,7 @@ fn test_line_comment_after_content() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     assert_eq!(result, Value::Object(expected));
 }
@@ -36,7 +36,7 @@ fn test_multiple_line_comments() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -47,7 +47,7 @@ fn test_block_comment_inline() {
     let input = r#"{name: "John", /* this is a block comment */ age: 30}"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -65,7 +65,7 @@ fn test_block_comment_multiline() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -107,18 +107,18 @@ fn test_comments_in_nested_objects() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut profile = HashMap::new();
+    let mut profile = IndexMap::new();
     profile.insert("age".to_string(), Value::Number(30.0));
     profile.insert("active".to_string(), Value::Bool(true));
 
-    let mut user = HashMap::new();
+    let mut user = IndexMap::new();
     user.insert("name".to_string(), Value::String("John".to_string()));
     user.insert("profile".to_string(), Value::Object(profile));
 
-    let mut config = HashMap::new();
+    let mut config = IndexMap::new();
     config.insert("debug".to_string(), Value::Bool(false));
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("user".to_string(), Value::Object(user));
     expected.insert("config".to_string(), Value::Object(config));
 
@@ -134,7 +134,7 @@ fn test_comment_at_start_of_file() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -149,7 +149,7 @@ fn test_comment_at_end_of_file() {
 // End of configuration"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -164,7 +164,7 @@ fn test_empty_line_comment() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));
@@ -179,7 +179,7 @@ fn test_empty_block_comment() {
 }"#;
     let result = parse_json(input).unwrap();
 
-    let mut expected = HashMap::new();
+    let mut expected = IndexMap::new();
     expected.insert("name".to_string(), Value::String("John".to_string()));
     expected.insert("age".to_string(), Value::Number(30.0));
     assert_eq!(result, Value::Object(expected));

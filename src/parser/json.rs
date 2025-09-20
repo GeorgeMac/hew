@@ -26,12 +26,15 @@ fn parse_line_comment(input: &str) -> Res<&str, ()> {
 }
 
 fn parse_block_comment(input: &str) -> Res<&str, ()> {
-    value(
-        (),
-        delimited(
-            tag("/*"),
-            take_until("*/"),
-            tag("*/"),
+    context(
+        "block_comment",
+        value(
+            (),
+            delimited(
+                tag("/*"),
+                take_until("*/"),
+                tag("*/"),
+            ),
         ),
     )(input)
 }
@@ -137,6 +140,10 @@ fn parse_string_inner(input: &str) -> Res<&str, String> {
                 result.push(escaped_char);
                 remaining = new_remaining;
             }
+            Some(c) if c == '\n' || c == '\r' => {
+                // JSON strings cannot contain unescaped newlines
+                return Err(nom::Err::Error(VerboseError::from_error_kind(remaining, nom::error::ErrorKind::Char)));
+            }
             Some(c) => {
                 result.push(c);
                 remaining = &remaining[c.len_utf8()..];
@@ -209,6 +216,7 @@ fn parse_value(input: &str) -> Res<&str, Value> {
 }
 
 pub fn parse_json(input: &str) -> Result<Value> {
+    let original_input = input;
     let result = preceded(parse_whitespace_and_comments, parse_value)(input);
     match result {
         Ok((remaining, value)) => {
@@ -216,12 +224,105 @@ pub fn parse_json(input: &str) -> Result<Value> {
             if remaining.is_empty() {
                 Ok(value)
             } else {
-                Err(Error::ParseError(format!(
-                    "Unexpected trailing characters: '{}'",
-                    remaining
-                )))
+                let (_line, _column) = crate::error::calculate_position_accurate(original_input, remaining);
+                Err(crate::error::create_friendly_parse_error(
+                    original_input,
+                    remaining,
+                    "Unexpected trailing characters"
+                ))
             }
         }
-        Err(e) => Err(Error::from(e)),
+        Err(e) => {
+            // Convert nom error to friendly error format
+            match e {
+                nom::Err::Error(ve) | nom::Err::Failure(ve) => {
+                    Err(convert_nom_error_to_friendly(original_input, ve))
+                }
+                nom::Err::Incomplete(_) => {
+                    Err(Error::ParseError("Incomplete input".to_string()))
+                }
+            }
+        }
     }
+}
+
+fn convert_nom_error_to_friendly(original_input: &str, verbose_error: VerboseError<&str>) -> Error {
+    if verbose_error.errors.is_empty() {
+        return Error::ParseError("Unknown parsing error".to_string());
+    }
+
+    // Debug: print all errors to understand the chain (uncomment for debugging)
+    // #[cfg(debug_assertions)]
+    // {
+    //     eprintln!("Error chain:");
+    //     for (i, (input, kind)) in verbose_error.errors.iter().enumerate() {
+    //         eprintln!("  {}: {:?} at '{}'", i, kind, &input[..input.len().min(20)]);
+    //     }
+    // }
+
+    // Find the most specific error with better prioritization
+    let (error_input, error_kind) = select_best_error(&verbose_error.errors);
+
+    let message = match error_kind {
+        nom::error::VerboseErrorKind::Context(ctx) => {
+            match *ctx {
+                "object" => "Invalid object structure - check for missing braces, commas, or colons",
+                "array" => "Invalid array structure - check for missing brackets or commas",
+                "string" => "Unterminated string literal - missing closing quote",
+                "number" => "Invalid number format",
+                "boolean" => "Expected 'true' or 'false'",
+                "null" => "Expected 'null'",
+                "value" => "Expected a valid JSON value (string, number, boolean, null, array, or object)",
+                "identifier" => "Invalid unquoted key - keys must start with letter, underscore, or $ and contain only letters, numbers, underscores, or $",
+                "block_comment" => "Unterminated block comment - missing closing '*/'",
+                _ => "Invalid syntax",
+            }
+        }
+        nom::error::VerboseErrorKind::Char(ch) => {
+            match ch {
+                '"' => "Missing closing quote for string",
+                '}' => "Missing closing brace '}' - check for unclosed objects or missing commas",
+                ']' => "Missing closing bracket ']' - check for unclosed arrays or missing commas",
+                ':' => "Missing colon ':' after object key",
+                ',' => "Missing comma ',' between array elements or object properties",
+                _ => &format!("Unexpected character, expected '{}'", ch),
+            }
+        }
+        nom::error::VerboseErrorKind::Nom(_) => "Syntax error",
+    };
+
+    crate::error::create_friendly_parse_error(original_input, error_input, message)
+}
+
+fn select_best_error<'a>(
+    errors: &'a [(&'a str, nom::error::VerboseErrorKind)],
+) -> (&'a str, &'a nom::error::VerboseErrorKind) {
+    // Priority order for error selection:
+    // 1. Specific character errors (Char)
+    // 2. Context errors for specific constructs (string, array before object)
+    // 3. Generic context errors (object, value)
+    // 4. Other nom errors
+
+    // First, try to find character errors
+    if let Some(error) = errors.iter().rev().find(|(_, kind)| {
+        matches!(kind, nom::error::VerboseErrorKind::Char(_))
+    }) {
+        return (error.0, &error.1);
+    }
+
+    // Next, look for specific context errors that are more meaningful
+    let specific_contexts = ["string", "array", "number", "boolean", "null", "identifier", "block_comment"];
+    if let Some(error) = errors.iter().rev().find(|(_, kind)| {
+        if let nom::error::VerboseErrorKind::Context(ctx) = kind {
+            specific_contexts.contains(ctx)
+        } else {
+            false
+        }
+    }) {
+        return (error.0, &error.1);
+    }
+
+    // Fall back to the last error
+    let last_error = errors.last().unwrap();
+    (last_error.0, &last_error.1)
 }

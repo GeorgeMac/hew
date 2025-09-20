@@ -150,9 +150,9 @@ fn validate_command(file_path: &PathBuf, verbose: bool) -> Result<(), Box<dyn st
                 eprintln!("✗ Validation failed:");
                 eprintln!("  {}", e);
             } else {
-                eprintln!("Invalid: {}", e);
+                eprintln!("{}", e);
             }
-            Err(format!("Validation failed: {}", e).into())
+            Err(format!("Validation failed").into())
         }
     }
 }

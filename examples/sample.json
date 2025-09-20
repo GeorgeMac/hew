@@ -1,0 +1,9 @@
+{
+    "valid": "hue",
+    "also": ["valid", "hue"],
+    "nested": {
+        "number": 42,
+        "boolean": true,
+        "null_value": null
+    }
+}

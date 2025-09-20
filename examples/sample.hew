@@ -1,0 +1,62 @@
+// Hew Configuration Language Example
+// Demonstrates unquoted keys and comment support
+
+{
+    // Project metadata
+    project: {
+        name: "Hew Language", // Project name
+        version: "0.1.0",
+        description: "A JSON superset with gradual typing"
+    },
+
+    /* Database configuration section */
+    database: {
+        host: "localhost",
+        port: 5432, // PostgreSQL default port
+        "connection:timeout": 30000, // 30 seconds
+        credentials: {
+            username: "admin",
+            "password:file": "/etc/secrets/db.txt" // External password file
+        }
+    },
+
+    // Server configuration
+    server: {
+        listen_port: 8080, // HTTP port
+        worker_threads: 4, /* Number of worker threads */
+        max_connections: 1000,
+        features: [
+            "compression",    // Enable gzip compression
+            "rate-limiting",  // Enable rate limiting
+            "logging"         // Enable request logging
+        ]
+    },
+
+    /* Environment-specific settings */
+    environments: {
+        development: {
+            debug: true,        // Enable debug mode
+            log_level: "debug", // Verbose logging
+            "hot:reload": true  // Enable hot reloading
+        },
+        production: {
+            debug: false,       // Disable debug mode
+            log_level: "info",  // Standard logging
+            compression: true   // Enable compression
+        }
+    },
+
+    // API configuration
+    api: {
+        base_url: "/api/v1", // API base path
+        rate_limit: {
+            requests_per_minute: 100, // Rate limit threshold
+            burst_size: 10            /* Burst allowance */
+        },
+        "content:types": [
+            "application/json", // Primary content type
+            "text/plain"        // Secondary content type
+        ]
+    }
+    // End of configuration
+}

@@ -1,0 +1,37 @@
+[package]
+name = "hew"
+version = "0.1.0"
+edition = "2021"
+authors = ["George Mac <georgemac@example.com>"]
+description = "A configuration language that's a JSON superset with gradual typing"
+license = "MIT"
+repository = "https://github.com/georgemac/hew"
+
+[[bin]]
+name = "hew"
+path = "src/bin/hew.rs"
+
+[dependencies]
+nom = "7.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+clap = { version = "4.0", features = ["derive"] }
+
+[dev-dependencies]
+pretty_assertions = "1.4"
+
+[[example]]
+name = "parse_json"
+path = "examples/parse_json.rs"
+
+[[example]]
+name = "unquoted_keys"
+path = "examples/unquoted_keys.rs"
+
+[[example]]
+name = "parse_hew_file"
+path = "examples/parse_hew_file.rs"
+
+[[example]]
+name = "comments_demo"
+path = "examples/comments_demo.rs"

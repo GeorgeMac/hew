@@ -1,3 +1,3 @@
 pub mod json;
 
-pub use json::parse_json;
+pub use json::{parse_json, parse_document};

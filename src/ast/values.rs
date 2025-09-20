@@ -9,6 +9,8 @@ pub enum Value {
     String(String),
     Array(Vec<Value>),
     Object(IndexMap<String, Value>),
+    LineComment(String),
+    BlockComment(String),
 }
 
 impl Serialize for Value {
@@ -21,8 +23,19 @@ impl Serialize for Value {
             Value::Bool(b) => serializer.serialize_bool(*b),
             Value::Number(n) => serializer.serialize_f64(*n),
             Value::String(s) => serializer.serialize_str(s),
-            Value::Array(arr) => arr.serialize(serializer),
+            Value::Array(arr) => {
+                // Filter out comments when serializing
+                let filtered: Vec<&Value> = arr.iter()
+                    .filter(|v| !matches!(v, Value::LineComment(_) | Value::BlockComment(_)))
+                    .collect();
+                filtered.serialize(serializer)
+            }
             Value::Object(obj) => obj.serialize(serializer),
+            // Comments are not serialized to JSON
+            Value::LineComment(_) | Value::BlockComment(_) => {
+                // Skip comments in JSON serialization
+                serializer.serialize_none()
+            }
         }
     }
 }
@@ -50,6 +63,18 @@ impl Value {
 
     pub fn is_object(&self) -> bool {
         matches!(self, Value::Object(_))
+    }
+
+    pub fn is_comment(&self) -> bool {
+        matches!(self, Value::LineComment(_) | Value::BlockComment(_))
+    }
+
+    pub fn is_line_comment(&self) -> bool {
+        matches!(self, Value::LineComment(_))
+    }
+
+    pub fn is_block_comment(&self) -> bool {
+        matches!(self, Value::BlockComment(_))
     }
 
     pub fn as_bool(&self) -> Option<bool> {
@@ -84,6 +109,63 @@ impl Value {
         match self {
             Value::Object(obj) => Some(obj),
             _ => None,
+        }
+    }
+
+    pub fn as_comment(&self) -> Option<&String> {
+        match self {
+            Value::LineComment(s) | Value::BlockComment(s) => Some(s),
+            _ => None,
+        }
+    }
+}
+
+/// Represents a document that can contain a main value with interspersed comments
+#[derive(Debug, Clone, PartialEq)]
+pub struct Document {
+    pub items: Vec<Value>,
+}
+
+impl Document {
+    pub fn new() -> Self {
+        Document { items: Vec::new() }
+    }
+
+    pub fn with_value(value: Value) -> Self {
+        Document { items: vec![value] }
+    }
+
+    pub fn add_comment(&mut self, comment: Value) {
+        if comment.is_comment() {
+            self.items.push(comment);
+        }
+    }
+
+    pub fn add_value(&mut self, value: Value) {
+        if !value.is_comment() {
+            self.items.push(value);
+        }
+    }
+
+    pub fn get_main_value(&self) -> Option<&Value> {
+        self.items.iter().find(|v| !v.is_comment())
+    }
+
+    pub fn get_main_value_mut(&mut self) -> Option<&mut Value> {
+        self.items.iter_mut().find(|v| !v.is_comment())
+    }
+}
+
+impl Serialize for Document {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        // Serialize only the main value, ignoring comments
+        if let Some(main_value) = self.get_main_value() {
+            main_value.serialize(serializer)
+        } else {
+            serializer.serialize_none()
         }
     }
 }

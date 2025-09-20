@@ -1,3 +1,3 @@
 pub mod values;
 
-pub use values::Value;
+pub use values::{Value, Document};

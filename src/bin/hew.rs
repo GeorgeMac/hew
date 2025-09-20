@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use hew::{parse_json, Value};
+use hew::{parse_json, parse_document, Value, Document};
 use std::fs;
 use std::path::PathBuf;
 use std::process;
@@ -196,15 +196,17 @@ fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: b
     let contents = fs::read_to_string(file_path)
         .map_err(|e| format!("Failed to read file: {}", e))?;
 
-    // Parse the Hew content
-    let value = parse_json(&contents)
-        .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
-
     // Format the output
     let formatted_output = if compact {
+        // For compact mode, use the old parser that strips comments
+        let value = parse_json(&contents)
+            .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
         format_hew_compact(&value)
     } else {
-        format_hew_pretty(&value)
+        // For pretty mode, use the new document parser that preserves comments
+        let document = parse_document(&contents)
+            .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
+        format_document_pretty(&document)
     };
 
     // Write output
@@ -219,8 +221,30 @@ fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: b
     Ok(())
 }
 
-fn format_hew_pretty(value: &Value) -> String {
-    format_value(value, 0, false)
+fn format_document_pretty(document: &Document) -> String {
+    let mut result = String::new();
+
+    for item in &document.items {
+        match item {
+            Value::LineComment(content) => {
+                result.push_str(&format!("// {}\n", content));
+            }
+            Value::BlockComment(content) => {
+                result.push_str(&format!("/* {} */\n", content));
+            }
+            _ => {
+                result.push_str(&format_value(item, 0, false));
+                result.push('\n');
+            }
+        }
+    }
+
+    // Remove trailing newline if present
+    if result.ends_with('\n') {
+        result.pop();
+    }
+
+    result
 }
 
 fn format_hew_compact(value: &Value) -> String {
@@ -242,6 +266,20 @@ fn format_value(value: &Value, indent_level: usize, compact: bool) -> String {
         Value::String(s) => format!("\"{}\"", escape_string(s)),
         Value::Array(arr) => format_array(arr, indent_level, compact),
         Value::Object(obj) => format_object(obj, indent_level, compact),
+        Value::LineComment(content) => {
+            if compact {
+                String::new() // Strip comments in compact mode
+            } else {
+                format!("// {}", content)
+            }
+        }
+        Value::BlockComment(content) => {
+            if compact {
+                String::new() // Strip comments in compact mode
+            } else {
+                format!("/* {} */", content)
+            }
+        }
     }
 }
 
@@ -322,6 +360,8 @@ fn escape_string(s: &str) -> String {
         })
         .collect()
 }
+
+
 
 fn print_help() {
     println!("hew {}", env!("CARGO_PKG_VERSION"));

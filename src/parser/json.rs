@@ -1,4 +1,4 @@
-use crate::ast::Value;
+use crate::ast::{Value, Document};
 use crate::error::{Error, Result};
 use nom::{
     branch::alt,
@@ -292,6 +292,107 @@ fn convert_nom_error_to_friendly(original_input: &str, verbose_error: VerboseErr
     };
 
     crate::error::create_friendly_parse_error(original_input, error_input, message)
+}
+
+// Parse line comment as Value
+fn parse_line_comment_value(input: &str) -> Res<&str, Value> {
+    let (input, _) = tag("//")(input)?;
+    let (input, content) = take_while(|c| c != '\n')(input)?;
+    let (input, _) = alt((tag("\n"), tag("")))(input)?; // consume newline if present
+    Ok((input, Value::LineComment(content.trim().to_string())))
+}
+
+// Parse block comment as Value
+fn parse_block_comment_value(input: &str) -> Res<&str, Value> {
+    let (input, _) = tag("/*")(input)?;
+    let (input, content) = take_until("*/")(input)?;
+    let (input, _) = tag("*/")(input)?;
+    Ok((input, Value::BlockComment(content.trim().to_string())))
+}
+
+// Parse any comment as Value
+fn parse_comment_value(input: &str) -> Res<&str, Value> {
+    alt((parse_line_comment_value, parse_block_comment_value))(input)
+}
+
+
+// Parse a complete document with comments
+pub fn parse_document(input: &str) -> Result<Document> {
+    let mut remaining = input;
+    let mut document = Document::new();
+    let mut found_main_value = false;
+
+    // Parse leading comments and whitespace
+    loop {
+        // Skip whitespace
+        if let Ok((new_remaining, _)) = multispace0::<&str, VerboseError<&str>>(remaining) {
+            remaining = new_remaining;
+        }
+
+        if remaining.is_empty() {
+            break;
+        }
+
+        // Try to parse a comment
+        if let Ok((new_remaining, comment)) = parse_comment_value(remaining) {
+            document.items.push(comment);
+            remaining = new_remaining;
+            continue;
+        }
+
+        // Try to parse the main value
+        if !found_main_value {
+            if let Ok((new_remaining, value)) = parse_value(remaining) {
+                document.items.push(value);
+                remaining = new_remaining;
+                found_main_value = true;
+                continue;
+            }
+        }
+
+        // If we can't parse anything, break
+        break;
+    }
+
+    // Parse any trailing comments
+    loop {
+        // Skip whitespace
+        if let Ok((new_remaining, _)) = multispace0::<&str, VerboseError<&str>>(remaining) {
+            remaining = new_remaining;
+        }
+
+        if remaining.is_empty() {
+            break;
+        }
+
+        // Try to parse trailing comments
+        if let Ok((new_remaining, comment)) = parse_comment_value(remaining) {
+            document.items.push(comment);
+            remaining = new_remaining;
+            continue;
+        }
+
+        break;
+    }
+
+    // Check if we have unparsed content
+    if let Ok((new_remaining, _)) = multispace0::<&str, VerboseError<&str>>(remaining) {
+        remaining = new_remaining;
+    }
+    if !remaining.is_empty() {
+        return Err(crate::error::create_friendly_parse_error(
+            input,
+            remaining,
+            "Unexpected trailing characters"
+        ));
+    }
+
+    // Ensure we have at least one main value
+    if !found_main_value {
+        return Err(Error::ParseError("No valid JSON value found".to_string()));
+    }
+
+    Ok(document)
 }
 
 fn select_best_error<'a>(

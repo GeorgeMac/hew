@@ -2,9 +2,9 @@ pub mod ast;
 pub mod error;
 pub mod parser;
 
-pub use ast::Value;
+pub use ast::{Value, Document};
 pub use error::{Error, Result};
-pub use parser::parse_json;
+pub use parser::{parse_json, parse_document};
 
 #[cfg(test)]
 mod tests {

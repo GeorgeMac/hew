@@ -38,6 +38,52 @@ impl FunctionRegistry {
         // Register the format function
         registry.register("format".to_string(), builtin_format);
 
+        // Register string functions
+        registry.register("upper".to_string(), super::builtins::builtin_upper);
+        registry.register("lower".to_string(), super::builtins::builtin_lower);
+        registry.register("trim".to_string(), super::builtins::builtin_trim);
+        registry.register("replace".to_string(), super::builtins::builtin_replace);
+        registry.register("split".to_string(), super::builtins::builtin_split);
+        registry.register("join".to_string(), super::builtins::builtin_join);
+        registry.register("length".to_string(), super::builtins::builtin_length);
+        registry.register("substring".to_string(), super::builtins::builtin_substring);
+
+        // Register path functions
+        registry.register("path_join".to_string(), super::builtins::builtin_path_join);
+        registry.register("path_dirname".to_string(), super::builtins::builtin_path_dirname);
+        registry.register("path_basename".to_string(), super::builtins::builtin_path_basename);
+        registry.register("path_extension".to_string(), super::builtins::builtin_path_extension);
+
+        // Register array functions
+        registry.register("first".to_string(), super::builtins::builtin_first);
+        registry.register("last".to_string(), super::builtins::builtin_last);
+        registry.register("contains".to_string(), super::builtins::builtin_contains);
+        registry.register("unique".to_string(), super::builtins::builtin_unique);
+        registry.register("sort".to_string(), super::builtins::builtin_sort);
+        registry.register("reverse".to_string(), super::builtins::builtin_reverse);
+
+        // Register math functions
+        registry.register("min".to_string(), super::builtins::builtin_min);
+        registry.register("max".to_string(), super::builtins::builtin_max);
+        registry.register("round".to_string(), super::builtins::builtin_round);
+        registry.register("abs".to_string(), super::builtins::builtin_abs);
+        registry.register("floor".to_string(), super::builtins::builtin_floor);
+        registry.register("ceil".to_string(), super::builtins::builtin_ceil);
+
+        // Register date/time functions
+        registry.register("now".to_string(), super::builtins::builtin_now);
+        registry.register("date_format".to_string(), super::builtins::builtin_date_format);
+
+        // Register encoding functions
+        registry.register("base64_encode".to_string(), super::builtins::builtin_base64_encode);
+        registry.register("base64_decode".to_string(), super::builtins::builtin_base64_decode);
+        registry.register("url_encode".to_string(), super::builtins::builtin_url_encode);
+
+        // Register hash/ID functions
+        registry.register("uuid".to_string(), super::builtins::builtin_uuid);
+        registry.register("hash".to_string(), super::builtins::builtin_hash);
+        registry.register("random_string".to_string(), super::builtins::builtin_random_string);
+
         registry
     }
 }

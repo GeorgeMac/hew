@@ -1,0 +1,69 @@
+// Showcase of new builtin functions in Hew
+
+data = ["apple", "banana", "cherry", "apple"]
+text = "Hello, World!"
+
+{
+    // String functions
+    string_ops: {
+        original: text,
+        uppercase: upper(text),
+        lowercase: lower(text),
+        trimmed: trim("  spaced  "),
+        length: length(text),
+        replaced: replace(text, "World", "Hew"),
+        words: split("a,b,c", ","),
+        joined: join(["x", "y", "z"], "-")
+    },
+
+    // Array functions
+    array_ops: {
+        original: data,
+        length: length(data),
+        first: first(data),
+        last: last(data),
+        unique: unique(data),
+        sorted: sort(data),
+        reversed: reverse(data),
+        has_apple: contains(data, "apple")
+    },
+
+    // Math functions
+    math_ops: {
+        minimum: min(1, 2, 3),
+        maximum: max(1, 2, 3),
+        rounded: round(3.14159, 2),
+        absolute: abs(-42),
+        floor_val: floor(3.7),
+        ceil_val: ceil(3.2)
+    },
+
+    // Path functions
+    path_ops: {
+        joined: path_join("home", "user", "file.txt"),
+        dirname: path_dirname("/home/user/file.txt"),
+        basename: path_basename("/home/user/file.txt"),
+        extension: path_extension("file.txt")
+    },
+
+    // Encoding functions
+    encoding_ops: {
+        base64_encoded: base64_encode("hello"),
+        base64_decoded: base64_decode("aGVsbG8="),
+        url_encoded: url_encode("hello world")
+    },
+
+    // Hash and ID functions
+    security_ops: {
+        uuid_val: uuid(),
+        sha256_hash: hash("test", "sha256"),
+        md5_hash: hash("test", "md5"),
+        random_str: random_string(8)
+    },
+
+    // Date functions
+    date_ops: {
+        current_time: now(),
+        formatted_date: date_format(now(), "%Y-%m-%d")
+    }
+}

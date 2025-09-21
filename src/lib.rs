@@ -1,12 +1,13 @@
 pub mod ast;
 pub mod error;
 pub mod parser;
-pub mod evaluator;
+pub mod eval;
+pub mod cli;
 
 pub use ast::{Value, Document};
 pub use error::{Error, Result};
 pub use parser::{parse_json, parse_document};
-pub use evaluator::{evaluate_document, evaluate_value};
+pub use eval::{evaluate_document, evaluate_value};
 
 #[cfg(test)]
 mod tests {

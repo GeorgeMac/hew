@@ -9,7 +9,7 @@ repository = "https://github.com/georgemac/hew"
 
 [[bin]]
 name = "hew"
-path = "src/bin/hew.rs"
+path = "src/bin/main.rs"
 
 [dependencies]
 nom = "7.1"
@@ -20,4 +20,5 @@ indexmap = { version = "2.0", features = ["serde"] }
 
 [dev-dependencies]
 pretty_assertions = "1.4"
+tempfile = "3.8"
 

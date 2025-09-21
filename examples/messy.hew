@@ -1,5 +1,14 @@
 // This is a poorly formatted Hew configuration file
 // It has inconsistent spacing, unnecessary comments, and mixed formatting styles
+// The formatting tool will clean this up!
+
+/*
+ * Multi-line comment explaining the configuration structure
+ * This file demonstrates various Hew features including:
+ * - Unquoted object keys
+ * - Mixed quote styles
+ * - Comments throughout
+ */
 
 {
 
@@ -109,4 +118,6 @@
     }
 
 
-}   // End of configuration
+}
+// End of configuration
+/* Final closing comment */

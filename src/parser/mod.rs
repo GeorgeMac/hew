@@ -1,3 +1,3 @@
-pub mod json;
+pub mod hew;
 
-pub use json::{parse_json, parse_document};
+pub use hew::{parse_json, parse_document};

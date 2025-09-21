@@ -12,6 +12,19 @@ prodHost = "api.production.com"
 stagingHost = "api.staging.com"
 devHost = "localhost"
 
+// Complex variable assignments: objects and arrays
+defaultPorts = [8080, 8443, 9090]
+sharedConfig = {
+    maxRetries: 3,
+    timeout: 30,
+    logLevel: "info"
+}
+allowedOrigins = [
+    "https://app.example.com",
+    "https://admin.example.com",
+    "https://api.example.com"
+]
+
 {
     // Application metadata using global variables
     application: {
@@ -31,6 +44,14 @@ devHost = "localhost"
         host: prodHost,
         maxConnections: maxConns,
         timeout: timeoutSecs,
+
+        // Using array and object variables
+        listenPorts: defaultPorts,
+        commonConfig: sharedConfig,
+        cors: {
+            origins: allowedOrigins,
+            credentials: true
+        },
 
         // SSL configuration with local scope
         ssl: {
@@ -145,6 +166,9 @@ devHost = "localhost"
         // Local monitoring settings
         interval = 30,
         retentionDays = 7,
+
+        // Reuse shared configuration object
+        baseConfig: sharedConfig,
 
         metrics: {
             enabled: true,          // Hardcoded since negation not yet supported

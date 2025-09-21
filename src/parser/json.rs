@@ -185,11 +185,35 @@ fn parse_key(input: &str) -> Res<&str, String> {
 }
 
 fn parse_key_value(input: &str) -> Res<&str, (String, Value)> {
+    alt((parse_variable_assignment, parse_regular_key_value))(input)
+}
+
+fn parse_regular_key_value(input: &str) -> Res<&str, (String, Value)> {
     separated_pair(
         parse_key,
         ws(char(':')),
         ws(parse_value),
     )(input)
+}
+
+fn parse_variable_assignment(input: &str) -> Res<&str, (String, Value)> {
+    let (input, key) = parse_identifier(input)?;
+    let (input, _) = ws(char('='))(input)?;
+    let (input, value) = ws(parse_value)(input)?;
+
+    // Return the key as-is, the Value contains the assignment info
+    Ok((input, (key.clone(), Value::VariableAssignment(key, Box::new(value)))))
+}
+
+fn parse_variable_reference(input: &str) -> Res<&str, Value> {
+    map(parse_identifier, |name| Value::VariableReference(name))(input)
+}
+
+fn parse_document_variable_assignment(input: &str) -> Res<&str, Value> {
+    let (input, name) = parse_identifier(input)?;
+    let (input, _) = ws(char('='))(input)?;
+    let (input, value) = ws(parse_value)(input)?;
+    Ok((input, Value::VariableAssignment(name, Box::new(value))))
 }
 
 fn parse_object(input: &str) -> Res<&str, Value> {
@@ -211,7 +235,7 @@ fn parse_object(input: &str) -> Res<&str, Value> {
 fn parse_value(input: &str) -> Res<&str, Value> {
     preceded(
         parse_whitespace_and_comments,
-        alt((parse_null, parse_bool, parse_number, parse_string, parse_array, parse_object)),
+        alt((parse_null, parse_bool, parse_number, parse_string, parse_array, parse_object, parse_variable_reference)),
     )(input)
 }
 
@@ -336,6 +360,13 @@ pub fn parse_document(input: &str) -> Result<Document> {
         // Try to parse a comment
         if let Ok((new_remaining, comment)) = parse_comment_value(remaining) {
             document.items.push(comment);
+            remaining = new_remaining;
+            continue;
+        }
+
+        // Try to parse a variable assignment
+        if let Ok((new_remaining, var_assignment)) = parse_document_variable_assignment(remaining) {
+            document.items.push(var_assignment);
             remaining = new_remaining;
             continue;
         }

@@ -1,0 +1,182 @@
+// Example demonstrating Hew variable support with scoping
+// Variables are defined with the assignment operator (=) and can be referenced by name
+
+// Global variables - available throughout the document
+appName = "my-awesome-app"
+version = "1.2.3"
+defaultPort = 8080
+debugMode = false
+
+// Environment-specific settings
+prodHost = "api.production.com"
+stagingHost = "api.staging.com"
+devHost = "localhost"
+
+{
+    // Application metadata using global variables
+    application: {
+        name: appName,
+        version: version,
+        debug: debugMode
+    },
+
+    // Server configuration with environment-specific overrides
+    server: {
+        // Local variables for this server scope
+        maxConns = 1000,
+        timeoutSecs = 30,
+
+        // Use both global and local variables
+        port: defaultPort,
+        host: prodHost,
+        maxConnections: maxConns,
+        timeout: timeoutSecs,
+
+        // SSL configuration with local scope
+        ssl: {
+            enabled = true,
+            port = 8443,
+
+            // References to variables in different scopes
+            sslPort: port,      // Local variable 'port'
+            mainPort: defaultPort,  // Global variable
+            sslEnabled: enabled     // Local variable 'enabled'
+        }
+    },
+
+    // Database configuration demonstrating variable reuse
+    database: {
+        // Local database settings
+        poolSize = 20,
+        retryAttempts = 3,
+        connectionTimeout = 60,
+
+        primary: {
+            host: prodHost,     // Global variable
+            port: 5432,
+            database: appName,  // Global variable
+            poolSize: poolSize, // Parent scope variable
+            timeout: connectionTimeout
+        },
+
+        replica: {
+            host: prodHost,     // Same global variable
+            port: 5433,
+            database: appName,  // Same global variable
+            poolSize: poolSize, // Same parent scope variable
+            timeout: connectionTimeout,
+            readOnly: true
+        }
+    },
+
+    // Feature flags using variables for easy management
+    features: {
+        // Override the global debug mode for specific features
+        advancedLogging = true,
+
+        analytics: debugMode,        // Global variable
+        caching: false,              // Hardcoded since negation not yet supported
+        monitoring: advancedLogging, // Local variable
+
+        experimental: {
+            // Nested feature scope
+            betaUI = false,
+            newAPI = true,
+
+            enabled: betaUI,    // Local variable
+            apiVersion: newAPI  // Local variable
+        }
+    },
+
+    // Deployment configuration showing variable composition
+    deployment: {
+        // Environment-specific deployment settings
+        environments: {
+            production: {
+                host: prodHost,     // Global variable
+                port: defaultPort,  // Global variable
+                replicas: 3,
+                resources: {
+                    cpu = "2000m",
+                    memory = "4Gi",
+
+                    limits: {
+                        cpu: cpu,       // Parent scope variable
+                        memory: memory  // Parent scope variable
+                    }
+                }
+            },
+
+            staging: {
+                host: stagingHost,  // Global variable
+                port: defaultPort,  // Global variable
+                replicas: 1,
+                resources: {
+                    cpu = "1000m",
+                    memory = "2Gi",
+
+                    limits: {
+                        cpu: cpu,       // Parent scope variable
+                        memory: memory  // Parent scope variable
+                    }
+                }
+            },
+
+            development: {
+                host: devHost,      // Global variable
+                port: defaultPort,  // Global variable
+                replicas: 1,
+                debug: true,        // Override global debugMode for dev
+                resources: {
+                    cpu = "500m",
+                    memory = "1Gi",
+
+                    limits: {
+                        cpu: cpu,       // Parent scope variable
+                        memory: memory  // Parent scope variable
+                    }
+                }
+            }
+        }
+    },
+
+    // Monitoring configuration using mixed variable scopes
+    monitoring: {
+        // Local monitoring settings
+        interval = 30,
+        retentionDays = 7,
+
+        metrics: {
+            enabled: true,          // Hardcoded since negation not yet supported
+            interval: interval,     // Parent scope variable
+            retention: retentionDays,
+
+            endpoints: [
+                prodHost,           // Global variable in array
+                stagingHost,        // Global variable in array
+                devHost            // Global variable in array
+            ]
+        },
+
+        alerts: {
+            // Alert thresholds
+            cpuThreshold = 80,
+            memoryThreshold = 85,
+            responseTimeThreshold = 1000,
+
+            // Alert configuration using local variables
+            cpu: {
+                threshold: cpuThreshold,
+                enabled: true
+            },
+            memory: {
+                threshold: memoryThreshold,
+                enabled: true
+            },
+            responseTime: {
+                threshold: responseTimeThreshold,
+                enabled: true        // Hardcoded since negation not yet supported
+            }
+        }
+    }
+}

@@ -176,7 +176,7 @@ fn test_invalid_json() {
     assert!(parse_json("[").is_err());
     assert!(parse_json("]").is_err());
     assert!(parse_json(r#""unterminated string"#).is_err());
-    assert!(parse_json("invalid").is_err());
-    assert!(parse_json("tru").is_err());
-    assert!(parse_json("nul").is_err());
+    assert!(parse_json("123invalid").is_err()); // Number followed by identifier is invalid
+    assert!(parse_json("123abc").is_err()); // Another invalid number/identifier combo
+    assert!(parse_json("@invalid").is_err()); // Invalid character
 }

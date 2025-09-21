@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use hew::{parse_json, parse_document, Value, Document};
+use hew::{parse_json, parse_document, evaluate_document, Value, Document};
 use std::fs;
 use std::path::PathBuf;
 use std::process;
@@ -125,9 +125,13 @@ fn eval_command(file_path: &PathBuf, pretty: bool, format: OutputFormat) -> Resu
     let contents = fs::read_to_string(file_path)
         .map_err(|e| format!("Failed to read file: {}", e))?;
 
-    // Parse the Hew content
-    let value = parse_json(&contents)
-        .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
+    // Parse the Hew content with variable support
+    let value = {
+        let document = parse_document(&contents)
+            .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
+        evaluate_document(&document)
+            .map_err(|e| format!("Failed to evaluate variables: {}", e))?
+    };
 
     // Convert to JSON string
     let json_output = match (pretty, format) {
@@ -170,11 +174,11 @@ fn validate_command(file_path: &PathBuf, verbose: bool) -> Result<(), Box<dyn st
         println!("File size: {} bytes", contents.len());
     }
 
-    // Parse the Hew content (validation)
-    match parse_json(&contents) {
+    // Parse and validate the Hew content with variable support
+    match parse_document(&contents).and_then(|doc| evaluate_document(&doc)) {
         Ok(_) => {
             if verbose {
-                println!("✓ File is valid Hew syntax");
+                println!("✓ File is valid Hew syntax with variables resolved");
             }
             Ok(())
         }
@@ -328,6 +332,22 @@ fn format_value(value: &Value, indent_level: usize, compact: bool, color: bool) 
                 format!("/* {} */", content)
             }
         }
+        Value::VariableAssignment(name, value) => {
+            if compact {
+                format!("{}={}", name, format_value(value, indent_level, compact, color))
+            } else if color {
+                format!("{MAGENTA}{}{RESET} = {}", name, format_value(value, indent_level, compact, color))
+            } else {
+                format!("{} = {}", name, format_value(value, indent_level, compact, color))
+            }
+        }
+        Value::VariableReference(name) => {
+            if color {
+                format!("{MAGENTA}{}{RESET}", name)
+            } else {
+                name.clone()
+            }
+        }
     }
 }
 
@@ -366,7 +386,13 @@ fn format_object(obj: &indexmap::IndexMap<String, Value>, indent_level: usize, c
 
     if compact {
         let pairs: Vec<String> = obj.iter()
-            .map(|(k, v)| format!("{}:{}", format_key(k, color), format_value(v, indent_level + 1, compact, color)))
+            .map(|(k, v)| {
+                if v.is_variable_assignment() {
+                    format_value(v, indent_level + 1, compact, color) // Variable assignments format themselves
+                } else {
+                    format!("{}:{}", format_key(k, color), format_value(v, indent_level + 1, compact, color))
+                }
+            })
             .collect();
         if color {
             format!("{{{}}}", pairs.join(","))
@@ -377,7 +403,13 @@ fn format_object(obj: &indexmap::IndexMap<String, Value>, indent_level: usize, c
         let indent = "    ".repeat(indent_level);
         let item_indent = "    ".repeat(indent_level + 1);
         let pairs: Vec<String> = obj.iter()
-            .map(|(k, v)| format!("{}{}: {}", item_indent, format_key(k, color), format_value(v, indent_level + 1, compact, color)))
+            .map(|(k, v)| {
+                if v.is_variable_assignment() {
+                    format!("{}{}", item_indent, format_value(v, indent_level + 1, compact, color)) // Variable assignments format themselves
+                } else {
+                    format!("{}{}: {}", item_indent, format_key(k, color), format_value(v, indent_level + 1, compact, color))
+                }
+            })
             .collect();
         if color {
             format!("{{\n{}\n{}}}", pairs.join(",\n"), indent)

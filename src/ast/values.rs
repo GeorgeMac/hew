@@ -11,6 +11,8 @@ pub enum Value {
     Object(IndexMap<String, Value>),
     LineComment(String),
     BlockComment(String),
+    VariableAssignment(String, Box<Value>), // variable_name = value
+    VariableReference(String), // reference to a variable
 }
 
 impl Serialize for Value {
@@ -31,9 +33,18 @@ impl Serialize for Value {
                 filtered.serialize(serializer)
             }
             Value::Object(obj) => obj.serialize(serializer),
-            // Comments are not serialized to JSON
+            // Comments and variables are not serialized directly to JSON
             Value::LineComment(_) | Value::BlockComment(_) => {
                 // Skip comments in JSON serialization
+                serializer.serialize_none()
+            }
+            Value::VariableAssignment(_, _) => {
+                // Variable assignments don't serialize to JSON directly
+                serializer.serialize_none()
+            }
+            Value::VariableReference(_) => {
+                // Variable references should be resolved before serialization
+                // This is an error state - references should be resolved
                 serializer.serialize_none()
             }
         }
@@ -67,6 +78,18 @@ impl Value {
 
     pub fn is_comment(&self) -> bool {
         matches!(self, Value::LineComment(_) | Value::BlockComment(_))
+    }
+
+    pub fn is_variable_assignment(&self) -> bool {
+        matches!(self, Value::VariableAssignment(_, _))
+    }
+
+    pub fn is_variable_reference(&self) -> bool {
+        matches!(self, Value::VariableReference(_))
+    }
+
+    pub fn is_variable(&self) -> bool {
+        matches!(self, Value::VariableAssignment(_, _) | Value::VariableReference(_))
     }
 
     pub fn is_line_comment(&self) -> bool {
@@ -115,6 +138,20 @@ impl Value {
     pub fn as_comment(&self) -> Option<&String> {
         match self {
             Value::LineComment(s) | Value::BlockComment(s) => Some(s),
+            _ => None,
+        }
+    }
+
+    pub fn as_variable_assignment(&self) -> Option<(&String, &Value)> {
+        match self {
+            Value::VariableAssignment(name, value) => Some((name, value)),
+            _ => None,
+        }
+    }
+
+    pub fn as_variable_reference(&self) -> Option<&String> {
+        match self {
+            Value::VariableReference(name) => Some(name),
             _ => None,
         }
     }

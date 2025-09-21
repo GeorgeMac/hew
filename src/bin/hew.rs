@@ -4,6 +4,15 @@ use std::fs;
 use std::path::PathBuf;
 use std::process;
 
+// ANSI color codes
+const RESET: &str = "\x1b[0m";
+const GREEN: &str = "\x1b[32m";
+const YELLOW: &str = "\x1b[33m";
+const BLUE: &str = "\x1b[34m";
+const MAGENTA: &str = "\x1b[35m";
+const CYAN: &str = "\x1b[36m";
+const GRAY: &str = "\x1b[90m";
+
 #[derive(Parser)]
 #[command(name = "hew")]
 #[command(about = "A configuration language that's a JSON superset with gradual typing")]
@@ -53,6 +62,10 @@ enum Commands {
         /// Use compact formatting (minimal whitespace)
         #[arg(short, long)]
         compact: bool,
+
+        /// Enable colorized output with ANSI escape codes
+        #[arg(long)]
+        color: bool,
     },
 }
 
@@ -80,8 +93,8 @@ fn main() {
                 process::exit(1);
             }
         }
-        Some(Commands::Format { file, output, compact }) => {
-            if let Err(e) = format_command(&file, output.as_ref(), compact) {
+        Some(Commands::Format { file, output, compact, color }) => {
+            if let Err(e) = format_command(&file, output.as_ref(), compact, color) {
                 eprintln!("Error: {}", e);
                 process::exit(1);
             }
@@ -177,7 +190,7 @@ fn validate_command(file_path: &PathBuf, verbose: bool) -> Result<(), Box<dyn st
     }
 }
 
-fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: bool) -> Result<(), Box<dyn std::error::Error>> {
+fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: bool, color: bool) -> Result<(), Box<dyn std::error::Error>> {
     // Check if file exists
     if !file_path.exists() {
         return Err(format!("File not found: {}", file_path.display()).into());
@@ -201,12 +214,12 @@ fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: b
         // For compact mode, use the old parser that strips comments
         let value = parse_json(&contents)
             .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
-        format_hew_compact(&value)
+        format_hew_compact(&value, color)
     } else {
         // For pretty mode, use the new document parser that preserves comments
         let document = parse_document(&contents)
             .map_err(|e| format!("Failed to parse Hew file: {}", e))?;
-        format_document_pretty(&document)
+        format_document_pretty(&document, color)
     };
 
     // Write output
@@ -221,19 +234,27 @@ fn format_command(file_path: &PathBuf, output_file: Option<&PathBuf>, compact: b
     Ok(())
 }
 
-fn format_document_pretty(document: &Document) -> String {
+fn format_document_pretty(document: &Document, color: bool) -> String {
     let mut result = String::new();
 
     for item in &document.items {
         match item {
             Value::LineComment(content) => {
-                result.push_str(&format!("// {}\n", content));
+                if color {
+                    result.push_str(&format!("{}// {}{}\n", GRAY, content, RESET));
+                } else {
+                    result.push_str(&format!("// {}\n", content));
+                }
             }
             Value::BlockComment(content) => {
-                result.push_str(&format!("/* {} */\n", content));
+                if color {
+                    result.push_str(&format!("{}/* {} */{}\n", GRAY, content, RESET));
+                } else {
+                    result.push_str(&format!("/* {} */\n", content));
+                }
             }
             _ => {
-                result.push_str(&format_value(item, 0, false));
+                result.push_str(&format_value(item, 0, false, color));
                 result.push('\n');
             }
         }
@@ -247,28 +268,53 @@ fn format_document_pretty(document: &Document) -> String {
     result
 }
 
-fn format_hew_compact(value: &Value) -> String {
-    format_value(value, 0, true)
+fn format_hew_compact(value: &Value, color: bool) -> String {
+    format_value(value, 0, true, color)
 }
 
-fn format_value(value: &Value, indent_level: usize, compact: bool) -> String {
+fn format_value(value: &Value, indent_level: usize, compact: bool, color: bool) -> String {
     match value {
-        Value::Null => "null".to_string(),
-        Value::Bool(b) => b.to_string(),
+        Value::Null => {
+            if color {
+                format!("{MAGENTA}null{RESET}")
+            } else {
+                "null".to_string()
+            }
+        }
+        Value::Bool(b) => {
+            if color {
+                format!("{YELLOW}{}{RESET}", b)
+            } else {
+                b.to_string()
+            }
+        }
         Value::Number(n) => {
-            // Format number without unnecessary decimal places
-            if n.fract() == 0.0 {
+            let formatted = if n.fract() == 0.0 {
                 format!("{}", *n as i64)
             } else {
                 n.to_string()
+            };
+            if color {
+                format!("{CYAN}{}{RESET}", formatted)
+            } else {
+                formatted
             }
         }
-        Value::String(s) => format!("\"{}\"", escape_string(s)),
-        Value::Array(arr) => format_array(arr, indent_level, compact),
-        Value::Object(obj) => format_object(obj, indent_level, compact),
+        Value::String(s) => {
+            let escaped = escape_string(s);
+            if color {
+                format!("{GREEN}\"{}\"{RESET}", escaped)
+            } else {
+                format!("\"{}\"", escaped)
+            }
+        }
+        Value::Array(arr) => format_array(arr, indent_level, compact, color),
+        Value::Object(obj) => format_object(obj, indent_level, compact, color),
         Value::LineComment(content) => {
             if compact {
                 String::new() // Strip comments in compact mode
+            } else if color {
+                format!("{GRAY}// {}{RESET}", content)
             } else {
                 format!("// {}", content)
             }
@@ -276,6 +322,8 @@ fn format_value(value: &Value, indent_level: usize, compact: bool) -> String {
         Value::BlockComment(content) => {
             if compact {
                 String::new() // Strip comments in compact mode
+            } else if color {
+                format!("{GRAY}/* {} */{RESET}", content)
             } else {
                 format!("/* {} */", content)
             }
@@ -283,52 +331,77 @@ fn format_value(value: &Value, indent_level: usize, compact: bool) -> String {
     }
 }
 
-fn format_array(arr: &[Value], indent_level: usize, compact: bool) -> String {
+fn format_array(arr: &[Value], indent_level: usize, compact: bool, color: bool) -> String {
     if arr.is_empty() {
         return "[]".to_string();
     }
 
     if compact {
         let items: Vec<String> = arr.iter()
-            .map(|v| format_value(v, indent_level + 1, compact))
+            .map(|v| format_value(v, indent_level + 1, compact, color))
             .collect();
-        format!("[{}]", items.join(","))
+        if color {
+            format!("[{}]", items.join(","))
+        } else {
+            format!("[{}]", items.join(","))
+        }
     } else {
         let indent = "    ".repeat(indent_level);
         let item_indent = "    ".repeat(indent_level + 1);
         let items: Vec<String> = arr.iter()
-            .map(|v| format!("{}{}", item_indent, format_value(v, indent_level + 1, compact)))
+            .map(|v| format!("{}{}", item_indent, format_value(v, indent_level + 1, compact, color)))
             .collect();
-        format!("[\n{}\n{}]", items.join(",\n"), indent)
+        if color {
+            format!("[\n{}\n{}]", items.join(",\n"), indent)
+        } else {
+            format!("[\n{}\n{}]", items.join(",\n"), indent)
+        }
     }
 }
 
-fn format_object(obj: &indexmap::IndexMap<String, Value>, indent_level: usize, compact: bool) -> String {
+fn format_object(obj: &indexmap::IndexMap<String, Value>, indent_level: usize, compact: bool, color: bool) -> String {
     if obj.is_empty() {
         return "{}".to_string();
     }
 
     if compact {
         let pairs: Vec<String> = obj.iter()
-            .map(|(k, v)| format!("{}:{}", format_key(k), format_value(v, indent_level + 1, compact)))
+            .map(|(k, v)| format!("{}:{}", format_key(k, color), format_value(v, indent_level + 1, compact, color)))
             .collect();
-        format!("{{{}}}", pairs.join(","))
+        if color {
+            format!("{{{}}}", pairs.join(","))
+        } else {
+            format!("{{{}}}", pairs.join(","))
+        }
     } else {
         let indent = "    ".repeat(indent_level);
         let item_indent = "    ".repeat(indent_level + 1);
         let pairs: Vec<String> = obj.iter()
-            .map(|(k, v)| format!("{}{}: {}", item_indent, format_key(k), format_value(v, indent_level + 1, compact)))
+            .map(|(k, v)| format!("{}{}: {}", item_indent, format_key(k, color), format_value(v, indent_level + 1, compact, color)))
             .collect();
-        format!("{{\n{}\n{}}}", pairs.join(",\n"), indent)
+        if color {
+            format!("{{\n{}\n{}}}", pairs.join(",\n"), indent)
+        } else {
+            format!("{{\n{}\n{}}}", pairs.join(",\n"), indent)
+        }
     }
 }
 
-fn format_key(key: &str) -> String {
+fn format_key(key: &str, color: bool) -> String {
     // Check if key needs quotes (if it's not a valid identifier)
     if is_valid_unquoted_key(key) {
-        key.to_string()
+        if color {
+            format!("{BLUE}{}{RESET}", key)
+        } else {
+            key.to_string()
+        }
     } else {
-        format!("\"{}\"", escape_string(key))
+        let escaped = escape_string(key);
+        if color {
+            format!("{BLUE}\"{}\"{RESET}", escaped)
+        } else {
+            format!("\"{}\"", escaped)
+        }
     }
 }
 
@@ -387,5 +460,6 @@ fn print_help() {
     println!("    hew validate config.hew --verbose # Validate with detailed output");
     println!("    hew format config.hew            # Format with standard whitespace");
     println!("    hew format config.hew --compact  # Format with minimal whitespace");
+    println!("    hew format config.hew --color    # Format with ANSI color codes");
     println!("    hew format config.hew -o out.hew # Format and save to file");
 }

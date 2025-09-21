@@ -202,5 +202,29 @@ allowedOrigins = [
                 enabled: true        // Hardcoded since negation not yet supported
             }
         }
+    },
+
+    // Function calls with variables for dynamic content generation
+    messages: {
+        // Use format function with variables for dynamic strings
+        appInfo: format("{} v{} is running on port {}", appName, version, defaultPort),
+        status: format("Debug mode: {} | Environment: {}", debugMode, "production"),
+
+        // Complex formatting with multiple variables
+        connectionString: format("Connecting to {} (primary) and {} (replica)", prodHost, prodHost),
+
+        // Function calls in arrays with variables
+        announcements: [
+            format("Welcome to {}!", appName),
+            format("Version {} is now available", version),
+            format("Server running on port {}", defaultPort)
+        ],
+
+        // Nested objects with function calls and variables
+        logging: {
+            startup: format("Starting {} v{} in {} mode", appName, version, "production"),
+            shutdown: format("Shutting down {} gracefully", appName),
+            error: format("Error in {}: Check logs for details", appName)
+        }
     }
 }

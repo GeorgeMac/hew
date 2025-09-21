@@ -13,6 +13,7 @@ pub enum Value {
     BlockComment(String),
     VariableAssignment(String, Box<Value>), // variable_name = value
     VariableReference(String), // reference to a variable
+    FunctionCall(String, Vec<Value>), // function_name(arg1, arg2, ...)
 }
 
 impl Serialize for Value {
@@ -45,6 +46,11 @@ impl Serialize for Value {
             Value::VariableReference(_) => {
                 // Variable references should be resolved before serialization
                 // This is an error state - references should be resolved
+                serializer.serialize_none()
+            }
+            Value::FunctionCall(_, _) => {
+                // Function calls should be evaluated before serialization
+                // This is an error state - function calls should be resolved
                 serializer.serialize_none()
             }
         }
@@ -90,6 +96,10 @@ impl Value {
 
     pub fn is_variable(&self) -> bool {
         matches!(self, Value::VariableAssignment(_, _) | Value::VariableReference(_))
+    }
+
+    pub fn is_function_call(&self) -> bool {
+        matches!(self, Value::FunctionCall(_, _))
     }
 
     pub fn is_line_comment(&self) -> bool {
@@ -152,6 +162,13 @@ impl Value {
     pub fn as_variable_reference(&self) -> Option<&String> {
         match self {
             Value::VariableReference(name) => Some(name),
+            _ => None,
+        }
+    }
+
+    pub fn as_function_call(&self) -> Option<(&String, &Vec<Value>)> {
+        match self {
+            Value::FunctionCall(name, args) => Some((name, args)),
             _ => None,
         }
     }

@@ -1,0 +1,49 @@
+// Example demonstrating function calls in Hew
+// Functions are pure and produce a single value
+
+// Basic function usage
+name = "Alice"
+age = 30
+
+{
+    // Simple string formatting
+    greeting: format("Hello, {}!", name),
+
+    // Multiple placeholders
+    info: format("{} is {} years old", name, age),
+
+    // Function calls with literals
+    status: format("Status: {}", "active"),
+
+    // Boolean formatting
+    verified: format("Verified: {}", true),
+
+    // Number formatting
+    score: format("Score: {}/100", 95),
+
+    // Null value formatting
+    optional: format("Optional value: {}", null),
+
+    // Nested function calls
+    nested: format("Outer: {}", format("Inner: {}", "value")),
+
+    // Function calls in arrays
+    messages: [
+        format("Message {}: {}", 1, "First"),
+        format("Message {}: {}", 2, "Second"),
+        format("Message {}: {}", 3, "Third")
+    ],
+
+    // Complex object with multiple function calls
+    user: {
+        display_name: format("{} ({})", name, "Administrator"),
+        welcome_message: format("Welcome back, {}! You have {} unread messages.", name, 5),
+        last_login: format("Last login: {} days ago", 2)
+    },
+
+    // Function with variable expressions
+    dynamic: {
+        birthday_message: format("Happy {}th birthday, {}!", age, name),
+        progress: format("Progress: {}%", 75)
+    }
+}

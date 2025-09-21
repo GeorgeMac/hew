@@ -428,3 +428,89 @@ fn test_eval_with_array_variables() {
     assert!(stdout.contains("cherry"));
     assert!(stdout.contains("fruits"));
 }
+
+#[test]
+fn test_eval_with_format_function() {
+    let temp_dir = TempDir::new().unwrap();
+    let file_path = create_test_file(
+        temp_dir.path(),
+        "test.hew",
+        r#"format("Hello, {}", "world")"#,
+    );
+
+    let output = hew_binary()
+        .args(&["eval", file_path.to_str().unwrap()])
+        .output()
+        .expect("Failed to execute command");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("Hello, world"));
+}
+
+#[test]
+fn test_eval_with_function_in_object() {
+    let temp_dir = TempDir::new().unwrap();
+    let file_path = create_test_file(
+        temp_dir.path(),
+        "test.hew",
+        r#"{
+    greeting: format("Hello, {}", "Alice"),
+    count: format("Count: {}", 42)
+}"#,
+    );
+
+    let output = hew_binary()
+        .args(&["eval", file_path.to_str().unwrap()])
+        .output()
+        .expect("Failed to execute command");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("Hello, Alice"));
+    assert!(stdout.contains("Count: 42"));
+}
+
+#[test]
+fn test_eval_with_function_and_variables() {
+    let temp_dir = TempDir::new().unwrap();
+    let file_path = create_test_file(
+        temp_dir.path(),
+        "test.hew",
+        r#"name = "Bob"
+age = 30
+{
+    message: format("{} is {} years old", name, age)
+}"#,
+    );
+
+    let output = hew_binary()
+        .args(&["eval", file_path.to_str().unwrap()])
+        .output()
+        .expect("Failed to execute command");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("Bob is 30 years old"));
+}
+
+#[test]
+fn test_format_function_call() {
+    let temp_dir = TempDir::new().unwrap();
+    let file_path = create_test_file(
+        temp_dir.path(),
+        "test.hew",
+        r#"format("Test: {}", "value")"#,
+    );
+
+    let output = hew_binary()
+        .args(&["format", file_path.to_str().unwrap()])
+        .output()
+        .expect("Failed to execute command");
+
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("format"));
+    assert!(stdout.contains("Test: {}"));
+    assert!(stdout.contains("value"));
+}

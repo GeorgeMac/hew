@@ -120,6 +120,16 @@ pub fn format_value(value: &Value, indent_level: usize, compact: bool, color: bo
                 name.clone()
             }
         }
+        Value::FunctionCall(name, args) => {
+            let formatted_args: Vec<String> = args.iter()
+                .map(|arg| format_value(arg, indent_level, compact, color))
+                .collect();
+            if color {
+                format!("{MAGENTA}{}{RESET}({})", name, formatted_args.join(", "))
+            } else {
+                format!("{}({})", name, formatted_args.join(", "))
+            }
+        }
     }
 }
 

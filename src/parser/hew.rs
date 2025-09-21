@@ -209,6 +209,14 @@ fn parse_variable_reference(input: &str) -> Res<&str, Value> {
     map(parse_identifier, |name| Value::VariableReference(name))(input)
 }
 
+fn parse_function_call(input: &str) -> Res<&str, Value> {
+    let (input, name) = parse_identifier(input)?;
+    let (input, _) = char('(')(input)?;
+    let (input, args) = separated_list0(ws(char(',')), ws(parse_value))(input)?;
+    let (input, _) = char(')')(input)?;
+    Ok((input, Value::FunctionCall(name, args)))
+}
+
 fn parse_document_variable_assignment(input: &str) -> Res<&str, Value> {
     let (input, name) = parse_identifier(input)?;
     let (input, _) = ws(char('='))(input)?;
@@ -235,7 +243,7 @@ fn parse_object(input: &str) -> Res<&str, Value> {
 fn parse_value(input: &str) -> Res<&str, Value> {
     preceded(
         parse_whitespace_and_comments,
-        alt((parse_null, parse_bool, parse_number, parse_string, parse_array, parse_object, parse_variable_reference)),
+        alt((parse_null, parse_bool, parse_number, parse_string, parse_array, parse_object, parse_function_call, parse_variable_reference)),
     )(input)
 }
 
